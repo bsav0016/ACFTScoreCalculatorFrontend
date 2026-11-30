@@ -1,23 +1,23 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { scriptTag, addAnalytics, applyToDir } = require('./analytics');
+const { scriptTag, addAnalytics, applyToDir } = require('../scripts/analytics');
 
 const page = '<!doctype html><html><head><title>x</title></head><body>hi</body></html>';
 
 describe('scriptTag', () => {
-  it('is nothing without a site code', () => {
+  test('is nothing without a site code', () => {
     expect(scriptTag({})).toBeNull();
     expect(scriptTag({ code: '' })).toBeNull();
   });
 
-  it('points the counter at the site code', () => {
+  test('points the counter at the site code', () => {
     expect(scriptTag({ code: 'discores' })).toBe(
       '<script data-goatcounter="https://discores.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>',
     );
   });
 
-  it('refuses a code that is not a site code, so odd text never reaches every page', () => {
+  test('refuses a code that is not a site code, so odd text never reaches every page', () => {
     expect(() => scriptTag({ code: 'abc"><script>x' })).toThrow(/not a site code/);
     expect(() => scriptTag({ code: 'Has Spaces' })).toThrow(/not a site code/);
     expect(() => scriptTag({ code: 'a.b' })).toThrow(/not a site code/);
@@ -25,7 +25,7 @@ describe('scriptTag', () => {
 });
 
 describe('addAnalytics', () => {
-  it('puts the tag at the end of the head and nowhere else', () => {
+  test('puts the tag at the end of the head and nowhere else', () => {
     const out = addAnalytics(page, { code: 'discores' });
     expect(out).toContain('data-goatcounter="https://discores.goatcounter.com/count"');
     expect(out.indexOf('<script')).toBeLessThan(out.indexOf('</head>'));
@@ -33,7 +33,7 @@ describe('addAnalytics', () => {
     expect(out.endsWith('<body>hi</body></html>')).toBe(true);
   });
 
-  it('changes nothing without a code, twice over, or on a page with no head', () => {
+  test('changes nothing without a code, twice over, or on a page with no head', () => {
     expect(addAnalytics(page, {})).toBe(page);
     const once = addAnalytics(page, { code: 'discores' });
     expect(addAnalytics(once, { code: 'discores' })).toBe(once);
@@ -42,7 +42,7 @@ describe('addAnalytics', () => {
 });
 
 describe('applyToDir', () => {
-  it('adds the counter to every page, including pages in folders, and skips the Google verification file', () => {
+  test('adds the counter to every page, including pages in folders, and skips the Google verification file', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
     fs.mkdirSync(path.join(dir, 'courses'));
     fs.writeFileSync(path.join(dir, 'index.html'), page);
