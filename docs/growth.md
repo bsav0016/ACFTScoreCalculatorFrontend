@@ -54,6 +54,7 @@ secret. The provider token is set (122126127, 2026-11-18), so the App Store repo
 Measure before spending: after four weeks of tagged links, keep the channels that produced installs and drop the rest.
 Paid ads are not recommended for a free utility with no revenue per install.
 
+
 ## Asking for a rating
 
 The calculator asks the store for its rating dialog after a score was saved or shared (`components/Calculator/reviewPrompt.js`). The first finished score never asks: it only remembers when it happened. On a later (UTC) day, the next saved or shared score asks, provided it has not asked in the last 120 days. The idea is that people who come back to score again are the happiest, and the first score is often a one-time look. The state is two timestamps on the phone (`review-first-finish-at` and `review-asked-at` in AsyncStorage); nothing is sent anywhere, and the store decides whether the dialog really appears. It is JavaScript only, so it can ship over the air.
