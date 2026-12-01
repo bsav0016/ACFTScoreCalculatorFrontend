@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { EVENTS as APP_EVENTS, columnFor, rawNeeded } from '../components/Calculator/aftScoring';
 
-const { AGE_GROUPS, STANDARDS, EVENTS, PASSING, minimumFor, buildAll, pageName } = require('../scripts/build-scoring-pages');
+const { AGE_GROUPS, STANDARDS, EVENTS, PASSING, AGE_POINTS, minimumFor, buildAll, pageName, ageName } = require('../scripts/build-scoring-pages');
 const { appStoreLink, playStoreLink } = require('../components/growthLinks');
 
 const tables = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'aft_tables_250601.json'), 'utf8'));
@@ -17,9 +17,46 @@ test('the committed pages are exactly what the generator produces from the share
 
 test('every event and standard has a page, plus the index, sitemap and robots.txt', () => {
   const files = generated.map((g) => g.file);
-  expect(files).toHaveLength(EVENTS.length * STANDARDS.length + 3);
+  expect(files).toHaveLength(EVENTS.length * STANDARDS.length + AGE_GROUPS.length * STANDARDS.length + 3);
   for (const event of EVENTS) for (const standard of STANDARDS) expect(files).toContain(`scoring/${pageName(event, standard)}.html`);
   expect(files).toEqual(expect.arrayContaining(['scoring/index.html', 'sitemap.xml', 'robots.txt']));
+});
+
+test('every age group and standard has a page with all five events', () => {
+  const files = generated.map((g) => g.file);
+  for (const standard of STANDARDS) for (const group of AGE_GROUPS) expect(files).toContain(`scoring/${ageName(group, standard)}.html`);
+  expect(ageName('27-31', STANDARDS[0])).toBe('age-27-31-male-combat');
+  expect(ageName('62 and older', STANDARDS[1])).toBe('age-62-and-older-female');
+  const html = generated.find((g) => g.file === 'scoring/age-27-31-male-combat.html').html;
+  for (const event of EVENTS) expect(html).toContain(`${event.name} (${event.short})`);
+  expect(html).toContain('60 (passing)');
+});
+
+// The numbers on the age pages are the same lookups the app's goal planner does, for every event, age group, standard and score.
+test('the age pages show what the apps own reverse lookup says', () => {
+  const ages = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65];
+  STANDARDS.forEach((standard, s) => {
+    ages.forEach((age, i) => {
+      const html = generated.find((g) => g.file === `scoring/${ageName(AGE_GROUPS[i], standard)}.html`).html;
+      const rows = [...html.slice(html.indexOf('<tbody>')).matchAll(/<tr><th scope="row">(\d+)[^<]*<\/th>(.*?)<\/tr>/g)];
+      expect(rows.map((r) => Number(r[1]))).toEqual(AGE_POINTS);
+      rows.forEach((row) => {
+        const points = Number(row[1]);
+        const cells = [...row[2].matchAll(/<td>([^<]*)<\/td>/g)].map((m) => m[1]);
+        expect(cells).toHaveLength(EVENTS.length);
+        APP_EVENTS.forEach((appEvent, e) => {
+          const column = columnFor(age, s === 0);
+          const data = tables.events[appEvent.key];
+          const fromTables = minimumFor(data, standard.first + 2 * i, points);
+          const app = rawNeeded(appEvent, points, column).raw;
+          const appUnits = appEvent.kind === 'time' ? Math.round(app * 60) : app;
+          expect({ standard: standard.key, age, points, event: appEvent.key, value: fromTables }).toEqual({ standard: standard.key, age, points, event: appEvent.key, value: appUnits });
+          const shown = data.unit === 'seconds' ? `${Math.floor(fromTables / 60)}:${String(fromTables % 60).padStart(2, '0')}` : String(fromTables);
+          expect(cells[EVENTS.findIndex((x) => x.key === appEvent.key)]).toBe(shown);
+        });
+      });
+    });
+  });
 });
 
 // The "minimum for 60" shown on the pages must be what the app's goal planner says, for every event, age and standard.

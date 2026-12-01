@@ -10,6 +10,7 @@ All store links come from `components/growthLinks.js`:
 | Where | Campaign | Notes |
 | --- | --- | --- |
 | Scoring-chart pages (`site/scoring/*`) | `web-<page name>`, e.g. `web-deadlift-male-combat` | one per page, so you can see which chart sends installs |
+| Age-group pages (`site/scoring/age-*`) | `web-age-<group>-<standard>`, e.g. `web-age-27-31-male-combat` | one per page: all five events for one age group and standard, 100 down to 60 points |
 | Scoring index | `web-scoring-index` | |
 | Share button in the app | `share-ios`, `share-android` | installs that came from a shared score |
 

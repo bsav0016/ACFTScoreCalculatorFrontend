@@ -47,7 +47,7 @@ The calculators work without a server. Sign-in, saved results and percentiles ca
 
 ## Website and growth
 
-`site/` is published to GitHub Pages: the privacy policy, the account-deletion page and a scoring chart for each event, age group and standard (`site/scoring/`, generated from the shared table file by `node scripts/build-scoring-pages.js`; a test fails if they drift from the tables). Store links are tagged per channel so installs can be told apart in the store consoles; how, and where to read the results, is in [docs/growth.md](docs/growth.md). Proposed store listing text and screenshot changes are in [docs/store-listing.md](docs/store-listing.md).
+`site/` is published to GitHub Pages: the privacy policy, the account-deletion page and a scoring chart for each event and standard with every age group, and a page for each age group and standard with all five events side by side from 100 down to 60 points (`site/scoring/`, generated from the shared table file by `node scripts/build-scoring-pages.js`; a test fails if they drift from the tables). Store links are tagged per channel so installs can be told apart in the store consoles; how, and where to read the results, is in [docs/growth.md](docs/growth.md). Proposed store listing text and screenshot changes are in [docs/store-listing.md](docs/store-listing.md).
 
 ## Tests and checks
 
