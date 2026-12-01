@@ -35,6 +35,9 @@ const EVENTS = [
 
 const PASSING = 60;
 
+// The scores an age-group page lists, from the top score down to the passing score.
+const AGE_POINTS = [100, 95, 90, 85, 80, 75, 70, 65, 60];
+
 const esc = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const pad = (n) => String(n).padStart(2, '0');
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -53,6 +56,9 @@ function formatValue(eventKey, value, unitKind) {
 
 /** The pages' file stem for one event and standard, e.g. "deadlift-male-combat". */
 const pageName = (event, standard) => `${event.slug}-${standard.key}`;
+
+/** The file stem for one age group and standard, e.g. "age-27-31-male-combat" or "age-62-and-older-female". */
+const ageName = (group, standard) => `age-${group.replace(/ /g, '-')}-${standard.key}`;
 
 /**
  * What it takes to earn at least `points` in one column: among the rows at or above `points`, the most lenient result
@@ -118,6 +124,7 @@ function eventPage(tables, event, standard) {
   }).join('\n');
 
   const others = EVENTS.filter((e) => e !== event).map((e) => `<a href="${pageName(e, standard)}.html">${esc(e.name)}</a>`).join(', ');
+  const byAge = AGE_GROUPS.map((g) => `<a href="${ageName(g, standard)}.html">${esc(g)}</a>`).join(' &middot; ');
   const otherStandard = STANDARDS.find((s) => s !== standard);
 
   const title = `AFT ${event.name} Scoring Chart, ${standard.label} | AFT Score Calculator`;
@@ -149,7 +156,64 @@ ${rows}
 
 <h2>Other charts</h2>
 <p>Same standard: ${others}.<br>
-<a href="${pageName(event, otherStandard)}.html">${esc(event.name)} for ${esc(otherStandard.label)}</a> &middot; <a href="index.html">All scoring charts</a></p>`;
+<a href="${pageName(event, otherStandard)}.html">${esc(event.name)} for ${esc(otherStandard.label)}</a> &middot; <a href="index.html">All scoring charts</a></p>
+<p>All five events for one age group (${esc(standard.inline)}): ${byAge}</p>`;
+
+  return {
+    file: `scoring/${name}.html`,
+    html: layout({ title, description, canonical: `${SITE_URL}/scoring/${name}.html`, body }),
+  };
+}
+
+/** One age group and standard: what each of the five events takes for 100 down to 60 points, side by side. */
+function agePage(tables, groupIndex, standard) {
+  const group = AGE_GROUPS[groupIndex];
+  const column = (event) => standard.first + 2 * groupIndex;
+  const cell = (event, points) => {
+    const data = tables.events[event.key];
+    const unitKind = data.unit === 'seconds' ? 'seconds' : 'number';
+    return formatValue(event.key, minimumFor(data, column(event), points), unitKind);
+  };
+  const unitNote = (event) => {
+    const data = tables.events[event.key];
+    return data.unit === 'seconds' ? 'min:sec' : data.unit;
+  };
+
+  const header = `<tr><th scope="col">Points</th>${EVENTS.map((e) => `<th scope="col">${esc(e.name)} (${esc(e.short)})<br><small>${esc(unitNote(e))}</small></th>`).join('')}</tr>`;
+  const rows = AGE_POINTS.map((points) => {
+    const cells = EVENTS.map((event) => `<td>${cell(event, points)}</td>`).join('');
+    return `<tr><th scope="row">${points}${points === PASSING ? ' (passing)' : ''}</th>${cells}</tr>`;
+  }).join('\n');
+
+  const otherStandard = STANDARDS.find((s) => s !== standard);
+  const prev = AGE_GROUPS[groupIndex - 1];
+  const next = AGE_GROUPS[groupIndex + 1];
+  const eventLinks = EVENTS.map((e) => `<a href="${pageName(e, standard)}.html">${esc(e.name)}</a>`).join(' &middot; ');
+  const ageLinks = AGE_GROUPS.map((g) => (g === group ? `<strong>${esc(g)}</strong>` : `<a href="${ageName(g, standard)}.html">${esc(g)}</a>`)).join(' &middot; ');
+  const name = ageName(group, standard);
+  const title = `AFT Scoring Chart for Ages ${group}, ${standard.label} | AFT Score Calculator`;
+  const description = `Army Fitness Test scores for ages ${group}, ${standard.inline} standard: the result each of the five events needs for 100, 90, 80, 70 and ${PASSING} points, on one page.`;
+  const body = `<h1>AFT scoring chart for ages ${esc(group)}: ${esc(standard.label)}</h1>
+<p>What each Army Fitness Test event takes to earn a given score, for soldiers aged <strong>${esc(group)}</strong> on the <strong>${esc(standard.inline)}</strong> standard. Each cell is the least that still earns at least that many points. Standards effective 1 June 2025, last checked ${esc(formatDate(tables.standards_as_of))}; always confirm against the current Army publication.</p>
+
+<div class="scroll">
+<table class="chart">
+<thead>${header}</thead>
+<tbody>
+${rows}
+</tbody>
+</table>
+</div>
+<p>${PASSING} points is the passing score for each event. Deadlift is in pounds, push-ups in repetitions, and the three timed events as minutes and seconds (lower is better for the sprint-drag-carry and the run, higher for the plank).</p>
+
+${appBox(`web-${name}`)}
+
+<h2>Full charts for every score</h2>
+<p>The step-by-step charts for every score from 0 to 100, with all age groups: ${eventLinks}.</p>
+
+<h2>Other age groups</h2>
+<p>${ageLinks}</p>
+<p>${prev ? `<a href="${ageName(prev, standard)}.html">Ages ${esc(prev)}</a> &middot; ` : ''}${next ? `<a href="${ageName(next, standard)}.html">Ages ${esc(next)}</a> &middot; ` : ''}<a href="${ageName(group, otherStandard)}.html">Ages ${esc(group)}, ${esc(otherStandard.label)}</a> &middot; <a href="index.html">All scoring charts</a></p>`;
 
   return {
     file: `scoring/${name}.html`,
@@ -160,7 +224,8 @@ ${rows}
 function indexPage(tables) {
   const sections = STANDARDS.map((standard) => {
     const links = EVENTS.map((event) => `<li><a href="${pageName(event, standard)}.html">${esc(event.name)} (${esc(event.short)})</a></li>`).join('\n');
-    return `<h2>${esc(standard.label)}</h2>\n<ul>\n${links}\n</ul>`;
+    const ages = AGE_GROUPS.map((g) => `<a href="${ageName(g, standard)}.html">${esc(g)}</a>`).join(' &middot; ');
+    return `<h2>${esc(standard.label)}</h2>\n<ul>\n${links}\n</ul>\n<p>All five events for one age group: ${ages}</p>`;
   }).join('\n');
 
   const body = `<h1>AFT scoring charts</h1>
@@ -189,6 +254,9 @@ function buildAll(tables) {
   const pages = [indexPage(tables)];
   for (const event of EVENTS) {
     for (const standard of STANDARDS) pages.push(eventPage(tables, event, standard));
+  }
+  for (const standard of STANDARDS) {
+    AGE_GROUPS.forEach((_, i) => pages.push(agePage(tables, i, standard)));
   }
   return [
     ...pages,
@@ -220,4 +288,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { AGE_GROUPS, STANDARDS, EVENTS, PASSING, minimumFor, buildAll, pageName, SITE_URL };
+module.exports = { AGE_GROUPS, STANDARDS, EVENTS, PASSING, AGE_POINTS, minimumFor, buildAll, pageName, ageName, SITE_URL };
