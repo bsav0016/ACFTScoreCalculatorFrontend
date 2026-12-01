@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const { appStoreLink, playStoreLink } = require('../components/growthLinks');
+const { moreFrom } = require('./moreApps');
 
 const SITE_URL = 'https://bsav0016.github.io/ACFTScoreCalculatorFrontend';
 const ROOT = path.join(__dirname, '..');
@@ -92,7 +93,7 @@ function layout({ title, description, canonical, body }) {
 <article>
 ${body}
 </article>
-<footer>AFT Score Calculator by Savidge Apps. An independent tool, not affiliated with, endorsed by or sponsored by the U.S. Army or the Department of Defense.</footer>
+<footer>AFT Score Calculator by Savidge Apps. An independent tool, not affiliated with, endorsed by or sponsored by the U.S. Army or the Department of Defense.<br>${moreFrom('aft')}</footer>
 </main>
 </body>
 </html>
