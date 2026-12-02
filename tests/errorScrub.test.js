@@ -105,3 +105,19 @@ describe('scrubEvent', () => {
     expect(input.extra.form.password).toBe('hunter2');
   });
 });
+
+describe('scrubEvent: network drops', () => {
+  const failure = (value) => ({ exception: { values: [{ type: 'Error', value }] } });
+
+  test("drops Expo's native fetch failures, whatever the native reason", () => {
+    expect(scrubEvent(failure('fetch failed: UnexpectedException: The network connection was lost. (at ExpoModulesCore/Promise.swift:56)'))).toBeNull();
+    expect(scrubEvent(failure('fetch failed: FetchRequestCanceledException: Fetch request has been canceled'))).toBeNull();
+    expect(scrubEvent({ message: 'fetch failed: timed out' })).toBeNull();
+  });
+
+  test('keeps real errors, including ones that merely mention a fetch', () => {
+    expect(scrubEvent(failure("Cannot read properties of undefined (reading 'percentiles')"))).not.toBeNull();
+    expect(scrubEvent(failure('Something about a failed fetch of data'))).not.toBeNull();
+    expect(scrubEvent(failure('Request failed with status 500'))).not.toBeNull();
+  });
+});
