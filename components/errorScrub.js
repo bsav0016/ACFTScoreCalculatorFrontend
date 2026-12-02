@@ -44,9 +44,18 @@ export function scrubBreadcrumb(breadcrumb) {
   return next;
 }
 
+// A request that never got an answer (the phone lost its connection or went to the background) is normal on a phone and is not
+// a bug; Expo's native fetch reports it as an error whose message starts "fetch failed:", which can reach Sentry through a
+// handler that does not check (an unhandled rejection). Such events are dropped, whichever screen they came from.
+function isNetworkNoise(event) {
+  const values = (event.exception && event.exception.values) || [];
+  return values.some((v) => /^(Error: )?fetch failed:/i.test(String((v && v.value) || ''))) || /^fetch failed:/i.test(String(event.message || ''));
+}
+
 // The whole event. Returns the event with user, request bodies, headers, cookies and addresses removed.
 export function scrubEvent(event) {
   if (!event) return event;
+  if (isNetworkNoise(event)) return null;
   const next = { ...event };
   delete next.user;
   delete next.server_name;
